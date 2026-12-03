@@ -171,6 +171,60 @@ describe Slather::CoverageService::Coveralls do
       end
     end
 
+    context "coverage_service is :appcircle" do
+      before(:each) { fixtures_project.ci_service = :appcircle }
+
+      def with_env(vars)
+        previous = vars.keys.map { |key| [key, ENV[key]] }.to_h
+        vars.each { |key, value| ENV[key] = value }
+        yield
+      ensure
+        previous.each { |key, value| ENV[key] = value }
+      end
+
+      it "should return valid json for coveralls coverage data" do
+        allow(fixtures_project).to receive(:appcircle_job_id).and_return("9182")
+        allow(fixtures_project).to receive(:coverage_access_token).and_return("abc123")
+        allow(fixtures_project).to receive(:appcircle_pull_request).and_return("42")
+        allow(fixtures_project).to receive(:appcircle_branch_name).and_return("master")
+        allow(fixtures_project).to receive(:appcircle_git_info).and_return({ :head => { :id => "ababa123", :author_name => "bwayne", :author_email => "bwayne@slather.com", :message => "hello" }, :branch => "master" })
+        expect(fixtures_project.send(:coveralls_coverage_data)).to be_json_eql("{\"service_job_id\":\"9182\",\"service_name\":\"appcircle\",\"repo_token\":\"abc123\",\"service_pull_request\":\"42\",\"service_branch\":\"master\",\"git\":{\"head\":{\"id\":\"ababa123\",\"author_name\":\"bwayne\",\"author_email\":\"bwayne@slather.com\",\"message\":\"hello\"},\"branch\":\"master\"}}").excluding("source_files")
+        expect(fixtures_project.send(:coveralls_coverage_data)).to be_json_eql(fixtures_project.coverage_files.map(&:as_json).to_json).at_path("source_files")
+      end
+
+      it "should raise an error if there is no AC_BUILD_NUMBER" do
+        allow(fixtures_project).to receive(:appcircle_job_id).and_return(nil)
+        expect { fixtures_project.send(:coveralls_coverage_data) }.to raise_error(StandardError)
+      end
+
+      it "should return the appcircle job id" do
+        with_env('AC_BUILD_NUMBER' => "9182") do
+          expect(fixtures_project.send(:appcircle_job_id)).to eq("9182")
+        end
+      end
+
+      it "should return the appcircle branch name" do
+        with_env('AC_GIT_BRANCH' => "develop") do
+          expect(fixtures_project.send(:appcircle_branch_name)).to eq("develop")
+        end
+      end
+
+      it "should return the pull request number only for pull request builds" do
+        with_env('AC_GIT_PR' => "true", 'AC_PULL_NUMBER' => "42") do
+          expect(fixtures_project.send(:appcircle_pull_request)).to eq("42")
+        end
+        with_env('AC_GIT_PR' => "false", 'AC_PULL_NUMBER' => "42") do
+          expect(fixtures_project.send(:appcircle_pull_request)).to be_nil
+        end
+      end
+
+      it "should return appcircle git info" do
+        with_env('AC_GIT_COMMIT' => "ababa123", 'AC_COMMIT_AUTHOR_NAME' => "bwayne", 'AC_COMMIT_AUTHOR_EMAIL' => "bwayne@slather.com", 'AC_COMMIT_MESSAGE' => "hello", 'AC_GIT_BRANCH' => "develop") do
+          expect(fixtures_project.send(:appcircle_git_info)).to eq({ :head => { :id => "ababa123", :author_name => "bwayne", :author_email => "bwayne@slather.com", :message => "hello" }, :branch => "develop" })
+        end
+      end
+    end
+
   end
 
   describe '#coveralls_coverage_data' do

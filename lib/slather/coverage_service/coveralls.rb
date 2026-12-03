@@ -51,6 +51,16 @@ module Slather
       end
       private :bitrise_pull_request
 
+      def appcircle_job_id
+        ENV['AC_BUILD_NUMBER']
+      end
+      private :appcircle_job_id
+
+      def appcircle_pull_request
+        ENV['AC_GIT_PR'] == 'true' ? ENV['AC_PULL_NUMBER'] : nil
+      end
+      private :appcircle_pull_request
+
       def github_pull_request
         ENV['CI_PULL_REQUEST'] || ""
       end
@@ -85,6 +95,11 @@ module Slather
         ENV['BITRISE_GIT_BRANCH'] || `git ls-remote --heads origin | grep $(git rev-parse HEAD) | cut -d / -f 3-`.chomp
       end
       private :bitrise_branch_name
+
+      def appcircle_branch_name
+        ENV['AC_GIT_BRANCH'] || `git ls-remote --heads origin | grep $(git rev-parse HEAD) | cut -d / -f 3-`.chomp
+      end
+      private :appcircle_branch_name
 
       def buildkite_job_id
         ENV['BUILDKITE_BUILD_NUMBER']
@@ -178,6 +193,19 @@ module Slather
         }
       end
       private :bitrise_git_info
+
+      def appcircle_git_info
+        {
+          :head => {
+            :id => (ENV['AC_GIT_COMMIT'] || `git log --format=%H -n 1 HEAD`.chomp || ""),
+            :author_name => (ENV['AC_COMMIT_AUTHOR_NAME'] || `git log --format=%an -n 1 HEAD`.chomp || ""),
+            :author_email => (ENV['AC_COMMIT_AUTHOR_EMAIL'] || `git log --format=%ae -n 1 HEAD`.chomp || ""),
+            :message => (ENV['AC_COMMIT_MESSAGE'] || `git log --format=%s -n 1 HEAD`.chomp || "")
+          },
+          :branch => appcircle_branch_name
+        }
+      end
+      private :appcircle_git_info
 
       def github_build_url
         "https://github.com/" + ENV['GITHUB_REPOSITORY'] + "/actions/runs/" + ENV['GITHUB_RUN_ID']
@@ -313,6 +341,20 @@ module Slather
             :service_branch => bitrise_branch_name,
             :git => bitrise_git_info
           }.to_json
+        elsif ci_service == :appcircle
+          if appcircle_job_id
+            {
+              :service_job_id => appcircle_job_id,
+              :service_name => "appcircle",
+              :repo_token => coverage_access_token,
+              :source_files => coverage_files.map(&:as_json),
+              :service_pull_request => appcircle_pull_request,
+              :service_branch => appcircle_branch_name,
+              :git => appcircle_git_info
+            }.to_json
+          else
+            raise StandardError, "Environment variable `AC_BUILD_NUMBER` not set. Is this running on an Appcircle build?"
+          end
         else
           {
             :service_job_id => ENV['CI_BUILD_NUMBER'],

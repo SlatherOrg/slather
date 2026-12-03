@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## master
+
+* Add Appcircle support to coveralls output
+  [boztopuz](https://github.com/boztopuz)
+
 ## v2.8.7
 
 * Restore scheme coverage directory lookup in profdata_coverage_dir
