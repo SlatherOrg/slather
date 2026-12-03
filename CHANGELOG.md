@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## master
+
+* Add Appcircle support to coveralls output
+  [boztopuz](https://github.com/boztopuz)
+  [#589](https://github.com/SlatherOrg/slather/pull/589)
+
 ## v2.8.7
 
 * Restore scheme coverage directory lookup in profdata_coverage_dir

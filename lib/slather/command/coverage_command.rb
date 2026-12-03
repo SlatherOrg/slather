@@ -9,6 +9,7 @@ class CoverageCommand < Clamp::Command
   option ["--buildkite"], :flag, "Indicate that the builds are running on Buildkite"
   option ["--teamcity"], :flag, "Indicate that the builds are running on TeamCity"
   option ["--github"], :flag, "Indicate that the builds are running on Github Actions"
+  option ["--appcircle"], :flag, "Indicate that the builds are running on Appcircle"
 
   option ["--coveralls", "-c"], :flag, "Post coverage results to coveralls"
   option ["--simple-output", "-s"], :flag, "Output coverage results to the terminal"
@@ -101,6 +102,8 @@ class CoverageCommand < Clamp::Command
       project.ci_service = :teamcity
     elsif github?
       project.ci_service = :github
+    elsif appcircle?
+      project.ci_service = :appcircle
     end
   end
 
