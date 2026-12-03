@@ -4,6 +4,7 @@
 
 * Add Appcircle support to coveralls output
   [boztopuz](https://github.com/boztopuz)
+  [#589](https://github.com/SlatherOrg/slather/pull/589)
 
 ## v2.8.7
 
